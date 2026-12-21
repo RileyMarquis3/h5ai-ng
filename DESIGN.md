@@ -423,6 +423,7 @@ Its buttons are named from l10n, show a white ring on keyboard focus, and fullsc
 The side arrows duplicate the bar buttons and are hidden from assistive technology.
 On touch, a one-finger horizontal swipe moves to the previous or next item and a double-tap toggles fullscreen; video and audio controls, vertical scrolling and pinch-zoom keep their own gestures.
 Text previews sit on a white sheet, at most 960px wide, in mono type for source and 1.1em body type for Markdown, with links in their own blues; long lines wrap.
+Their text can be selected and copied; a selection that ends beside the sheet leaves the preview open, and Ctrl and Cmd shortcuts stay with the browser.
 Loading shows a half-opaque circular placeholder and a 100px spinner.
 
 ### Info panel
