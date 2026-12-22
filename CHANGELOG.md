@@ -1,6 +1,11 @@
 # Changelog
 
 
+## Unreleased
+
+* preview: text in the text, Markdown and source code previews can be selected and copied; Ctrl and Cmd shortcuts now reach the browser while a preview is open
+
+
 ## v0.31.6 - *2026-12-11*
 
 * Docker: Update the runtime base image to nginx 1.30.9 on Alpine 3.24, which includes the [nginx security fixes](https://nginx.org/en/CHANGES-1.30) released December 9, 2026.

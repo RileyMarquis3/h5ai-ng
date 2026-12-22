@@ -145,7 +145,36 @@ const check_reset = async () => {
     page.window.close();
 };
 
-check_picker().then(check_reset).then(() => {
+// the preview leaves selecting and copying text to the browser
+const check_preview_input = async () => {
+    const page = await boot({url: 'http://localhost/', root: '/', id: '0', override: 0});
+    const {document, KeyboardEvent, MouseEvent} = page.window;
+    const overlay = document.querySelector('#pv-overlay');
+    const container = document.querySelector('#pv-container');
+    const sheet = container.appendChild(document.createElement('pre'));
+    sheet.id = 'pv-content-txt';
+
+    // true when the event reached the browser with its default intact
+    const passes = (el, Type, type, init) => el.dispatchEvent(new Type(type, {bubbles: true, cancelable: true, ...init}));
+    const key = init => passes(overlay, KeyboardEvent, 'keydown', init);
+    assert.ok(passes(sheet, MouseEvent, 'mousedown'), 'a press on the text cannot select it');
+    assert.ok(!passes(container, MouseEvent, 'mousedown'), 'a press beside the text kept its default');
+    assert.ok(key({keyCode: 67, ctrlKey: true}), 'Ctrl+C is blocked');
+    assert.ok(key({keyCode: 67, metaKey: true}), 'Cmd+C is blocked');
+    assert.ok(!key({keyCode: 37}), 'an arrow key left the preview');
+
+    const press_and_click = (from, to) => {
+        overlay.classList.remove('hidden');
+        passes(from, MouseEvent, 'mousedown');
+        passes(to, MouseEvent, 'click');
+        return !overlay.classList.contains('hidden');
+    };
+    assert.ok(press_and_click(sheet, container), 'selecting past the text closed the preview');
+    assert.ok(!press_and_click(container, container), 'a click on the backdrop did not close the preview');
+    page.window.close();
+};
+
+check_picker().then(check_reset).then(check_preview_input).then(() => {
     assert.deepStrictEqual(errors, [], 'bundle raised errors');
     console.log('bundle boots');
 }).catch(err => {

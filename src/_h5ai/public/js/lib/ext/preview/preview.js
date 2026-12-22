@@ -35,6 +35,7 @@ let session = null;
 let focusBeforeEnter = null;
 let touchStart = null;
 let lastTap = 0;
+let pressedOnBackdrop = false;
 
 const centerContent = () => {
     const $container = dom('#pv-container');
@@ -134,9 +135,12 @@ const dropEvent = ev => {
     ev.preventDefault();
 };
 
+// Ctrl and Cmd shortcuts belong to the browser, copying the selected text among them
+const isShortcut = ev => ev.ctrlKey || ev.metaKey;
+
 // Tab keeps its default so focus can move along the bar
 const dropKeydown = ev => {
-    if (ev.keyCode === 9) {
+    if (ev.keyCode === 9 || isShortcut(ev)) {
         ev.stopPropagation();
     } else {
         dropEvent(ev);
@@ -144,6 +148,10 @@ const dropKeydown = ev => {
 };
 
 const onKeydown = ev => {
+    if (isShortcut(ev)) {
+        return;
+    }
+
     const key = ev.keyCode;
 
     if (key === 27) { // esc
@@ -158,6 +166,18 @@ const onKeydown = ev => {
     } else if (key === 70) { // f
         dropEvent(ev);
         toggleFullscreen();
+    }
+};
+
+const isBackdrop = el => el.id === 'pv-overlay' || el.id === 'pv-container';
+
+// A press stays in the preview, so the list behind it starts no drag selection.
+// Only the text preview keeps the browser's default, which is what selects text.
+const onMousedown = ev => {
+    pressedOnBackdrop = isBackdrop(ev.target);
+    ev.stopPropagation();
+    if (!ev.target.closest('#pv-content-txt')) {
+        ev.preventDefault();
     }
 };
 
@@ -320,11 +340,12 @@ const init = () => {
         .on('mousemove', userAlive)
         .on('mousedown', userAlive)
         .on('click', ev => {
-            if (ev.target.id === 'pv-overlay' || ev.target.id === 'pv-container') {
+            // a text selection that ends beside the text also clicks the backdrop
+            if (pressedOnBackdrop && isBackdrop(ev.target)) {
                 exit();
             }
         })
-        .on('mousedown', dropEvent)
+        .on('mousedown', onMousedown)
         .on('mousemove', dropEvent)
         .on('keydown', dropKeydown)
         .on('keypress', dropEvent);
