@@ -38,7 +38,7 @@ usermod -o -u "$PUID" abc
 # Locations of configuration files
 default_nginx="/etc/nginx/h5ai.conf.default"
 default_h5ai="/usr/share/h5ai-default/_h5ai"
-link_nginx="/etc/nginx/conf.d/h5ai.conf"
+link_nginx="/etc/nginx/http.d/h5ai.conf"
 link_h5ai="/usr/share/h5ai/_h5ai"
 conf_nginx="/config/nginx/h5ai.conf"
 conf_h5ai="/config/h5ai/_h5ai"
@@ -144,7 +144,8 @@ else
 fi
 
 msg "Fix ownership for Nginx and php-fpm..."
-sed -i "s#user  nginx;.*#user  abc;#g" /etc/nginx/nginx.conf
+sed -i -E 's#^user[[:space:]]+nginx;.*#user abc;#' /etc/nginx/nginx.conf
+chown abc:abc /var/lib/nginx /var/lib/nginx/tmp
 sed -i "s#user = nobody.*#user = abc#g" /etc/php85/php-fpm.d/www.conf
 sed -i "s#group = nobody.*#group = abc#g" /etc/php85/php-fpm.d/www.conf
 

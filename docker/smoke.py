@@ -40,7 +40,7 @@ if not __debug__:
 if len(sys.argv) != 3:
     raise SystemExit("Usage: python3 tests/smoke.py IMAGE PLATFORM")
 image, platform = sys.argv[1:]
-MIN_PHP_VERSION_ID = 80513
+MIN_PHP_VERSION_ID = 80514
 INDEX = "/_h5ai/public/index.php"
 OPTIONS = "/config/h5ai/_h5ai/private/conf/options.json"
 name = "h5ai-smoke-" + uuid.uuid4().hex[:10]
@@ -308,6 +308,12 @@ try:
                    input=legacy_conf, text=True, check=True, timeout=60)
     start()
     docker("exec", name, "nginx", "-t")
+    assert docker("image", "inspect", image, "--format", "{{.Config.StopSignal}}") == "SIGQUIT"
+    assert docker("image", "inspect", image, "--format", "{{json .Config.Entrypoint}}") == '["/init.sh"]'
+    nginx_conf = docker("exec", name, "cat", "/etc/nginx/nginx.conf")
+    assert re.search(r"(?m)^user\s+abc;", nginx_conf) and re.search(r"(?m)^worker_processes\s+auto;", nginx_conf)
+    assert docker("exec", name, "stat", "-c", "%u:%g", "/var/lib/nginx/tmp") == "1234:2345"
+    assert request("/50x.html")[0] == 200
     assert_page_appearance("light")
     select_appearance(None, "dark")
     dark_css = INDEX + "?appearance=dark"
@@ -443,6 +449,7 @@ try:
     status, body = request("/runtime.php")
     assert status == 200, ("FPM runtime probe", status)
     runtime = json.loads(body)
+    assert request("/runtime.php", {"padding": "x" * 131072})[0] == 200, "Nginx could not buffer a request body"
     assert runtime["version"] == cli and runtime["sapi"] == "fpm-fcgi", runtime
     assert runtime["version_id"] >= MIN_PHP_VERSION_ID, ("PHP security baseline", runtime)
     assert runtime["timezone"] == "Asia/Seoul" and all(runtime["extensions"]), runtime
@@ -560,6 +567,10 @@ try:
     before = docker("exec", name, "sha256sum", options)
     docker("rm", "-f", name)
     start(auth=True, timezone="UTC", rotate_interval=7)
+    auth_config = docker("exec", name, "sha256sum", "/config/nginx/h5ai.conf", "/config/nginx/.htpasswd")
+    docker("rm", "-f", name)
+    start(auth=True, timezone="UTC", rotate_interval=7)
+    assert docker("exec", name, "sha256sum", "/config/nginx/h5ai.conf", "/config/nginx/.htpasswd") == auth_config
     assert docker("exec", name, "sha256sum", "/config/themes/smoke/theme.json", "/config/themes/smoke/icons/file.svg") == saved_themes
     for path, content_type, data in ((custom_css, "text/css; charset=utf-8", css),
                                      (custom_icon, "image/svg+xml", icon.encode())):
