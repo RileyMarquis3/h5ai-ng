@@ -1,4 +1,4 @@
-{{changes}}
+{{changes}}{{contributors}}
 
 ## Install
 
