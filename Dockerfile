@@ -6,13 +6,13 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build && node test/bundle.js
 
-FROM nginx:1.30.9-alpine3.24
+FROM alpine:3.25
 LABEL maintainer="Deokgyu Yang <secugyu@gmail.com>" \
-      description="h5ai with Nginx & PHP 8.5.13+ based on Alpine Linux 3.24."
+      description="h5ai with Nginx & PHP 8.5.14+ based on Alpine Linux 3.25."
 
 RUN apk add --no-cache \
-    bash bash-completion supervisor tzdata shadow logrotate \
-    'php85>=8.5.13' php85-fpm php85-session php85-json php85-xml php85-mbstring php85-exif \
+    nginx bash bash-completion supervisor tzdata shadow logrotate \
+    'php85>=8.5.14' php85-fpm php85-session php85-json php85-xml php85-mbstring php85-exif \
     php85-intl php85-gd php85-pecl-imagick php85-zip \
     ffmpeg imagemagick imagemagick-pdf zip apache2-utils patch
 
@@ -25,7 +25,7 @@ ENV HTPASSWD_USER='guest'
 ENV HTPASSWD_PW=''
 
 # Copy configuration files
-# init.sh copies the defaults to /config and links conf.d/h5ai.conf to the copy
+# init.sh copies the defaults to /config and links http.d/h5ai.conf to the copy
 COPY docker/h5ai.conf /etc/nginx/h5ai.conf.default
 COPY docker/php_set_timezone.ini /etc/php85/conf.d/00_timezone.ini
 COPY docker/php_set_jit.ini /etc/php85/conf.d/00_jit.ini
@@ -43,9 +43,12 @@ RUN sed -i '/^\[www\]$/a catch_workers_output = yes' /etc/php85/php-fpm.d/www.co
     && sed -i '/^\[www\]$/a php_admin_value[error_log] = /proc/self/fd/2' /etc/php85/php-fpm.d/www.conf \
     && sed -i '/^\[www\]$/a php_admin_flag[log_errors] = on' /etc/php85/php-fpm.d/www.conf
 
-# Configure Nginx server
-RUN sed --in-place=.bak 's/worker_processes  1/worker_processes  auto/g' /etc/nginx/nginx.conf
-RUN mv /etc/nginx/conf.d/default.conf /etc/nginx/conf.d/default.conf.bak
+# Preserve the paths and container log streams used by saved configurations.
+RUN rm /etc/nginx/http.d/default.conf \
+    && mkdir -p /usr/share/nginx \
+    && cp -a /var/lib/nginx/html /usr/share/nginx/html \
+    && ln -sf /dev/stdout /var/log/nginx/access.log \
+    && ln -sf /dev/stderr /var/log/nginx/error.log
 
 # Add shell script, patch files
 ADD docker/init.sh /
@@ -55,4 +58,5 @@ RUN chmod a+x /init.sh
 
 EXPOSE 80
 VOLUME [ "/config", "/h5ai" ]
+STOPSIGNAL SIGQUIT
 ENTRYPOINT [ "/init.sh" ]

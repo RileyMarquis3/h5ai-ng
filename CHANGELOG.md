@@ -3,6 +3,7 @@
 
 ## Unreleased
 
+* Docker: Install nginx and PHP 8.5.14 or later from Alpine 3.25. Keep existing files in `/config/nginx`. Mount extra nginx server blocks in `/etc/nginx/http.d` instead of `/etc/nginx/conf.d`.
 * preview: text in the text, Markdown and source code previews can be selected and copied; Ctrl and Cmd shortcuts now reach the browser while a preview is open
 
 
