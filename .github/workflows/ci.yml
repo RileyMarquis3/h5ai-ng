@@ -147,7 +147,10 @@ jobs:
           if not m:
               sys.exit(f'CHANGELOG.md has no v{version} section')
           tpl = open('.github/release-template.md', encoding='utf-8').read()
-          print(tpl.replace('{{version}}', version).replace('{{changes}}', m.group(1).strip()), end='')
+          changes, _, entries = ('\n' + m.group(1)).partition('\n### Contributors\n')
+          contributors = f'\n\n### Contributors\n\n{entries.strip()}' if entries.strip() else ''
+          notes = tpl.replace('{{version}}', version).replace('{{contributors}}', contributors)
+          print(notes.replace('{{changes}}', changes.strip()), end='')
           PY
       - name: Create release
         env:
